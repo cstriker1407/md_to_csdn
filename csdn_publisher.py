@@ -797,11 +797,11 @@ def publish_post(context, post_dir: Path,
 
     page = context.new_page()
 
-    # Tags: cover_keywords.md line 1 = title for cover image, lines 2+ = keywords
+    # Tags: cover_keywords.md — all lines are keywords (no title on line 1)
     keywords = []
     if keywords_md.exists():
         lines = keywords_md.read_text(encoding='utf-8').strip().splitlines()
-        keywords = [l.strip() for l in lines[1:] if l.strip()]
+        keywords = [l.strip() for l in lines if l.strip()]
 
     try:
         # ── Step 1: Navigate to the new-article editor ────────────────────────
@@ -872,12 +872,20 @@ def publish_post(context, post_dir: Path,
         time.sleep(1.0)
         set_cover_from_first_image(page)
         time.sleep(1.5)
-        # set_category skipped — CSDN column selection is unreliable; skip for now
+        try:
+            set_category(page, category)
+            time.sleep(1.0)
+        except Exception as e:
+            log.warning('  set_category failed (skipping): %s', e)
         set_article_type_original(page)
         time.sleep(1.0)
         set_creation_statement(page)
         time.sleep(1.0)
-        # NOTE: skip add_tags — CSDN auto-adds tags; adding manually can exceed limit
+        try:
+            add_tags(page, keywords)
+            time.sleep(1.0)
+        except Exception as e:
+            log.warning('  add_tags failed (skipping): %s', e)
 
         # ── Step 6: Confirm publish / save draft ──────────────────────────────
         confirm_publish(page, dry_run=dry_run, draft=draft)
